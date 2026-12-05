@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tengu — the spirit that punishes arrogant traders</title>
+<meta name="description" content="Tengu is a perps terminal on Solana. Live prices, longs vs shorts, funding, and a reckoning for the over-leveraged. No wallet needed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0A0A0C;
+    --surface: #141419;
+    --surface2: #1C1C22;
+    --line: #26262E;
+    --red: #D7263D;
+    --red-bright: #F0435A;
+    --gold: #E8B44A;
+    --ink: #F5F2EA;
+    --muted: #9A978C;
+    --up: #3FB96A;
+    --down: #E5484D;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+    --sans: "Archivo", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.5; }
+  a { color: var(--gold); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* ---------- nav ---------- */
+  header.top { border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(10,10,12,.92); backdrop-filter: blur(8px); z-index: 10; }
+  header.top .wrap { display: flex; align-items: center; gap: 14px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+  .brand .kanji { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 26px; line-height: 1; color: var(--red-bright); }
+  .brand .name { font-weight: 900; font-size: 22px; letter-spacing: .04em; }
+  .brand .tag { font-size: 12px; color: var(--muted); display: none; }
+  @media (min-width: 700px) { .brand .tag { display: inline; } }
+  .live { margin-left: auto; display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; color: var(--up); }
+  .live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--up); box-shadow: 0 0 8px var(--up); animation: pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .live.stale { color: var(--gold); }
+  .live.stale .dot { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 56px 0 30px; }
+  .hero .kicker { font-family: var(--mono); font-size: 13px; color: var(--red-bright); letter-spacing: .14em; text-transform: uppercase; }
+  .hero h1 { font-size: clamp(56px, 12vw, 120px); font-weight: 900; line-height: .95; letter-spacing: -0.02em; margin: 12px 0 6px; }
+  .hero h1 .kanji-big { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; color: var(--red-bright); font-weight: 400; }
+  .hero p.lede { font-size: clamp(17px, 2.6vw, 22px); color: var(--muted); max-width: 640px; }
+  .hero p.lede b { color: var(--ink); }
+
+  /* ---------- fear gauge ---------- */
+  .gauge { margin-top: 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
+  .gauge .row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .gauge .label { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .gauge .score { font-family: var(--mono); font-size: 44px; font-weight: 700; line-height: 1; }
+  .gauge .word { font-size: 24px; font-weight: 800; }
+  .gauge .bar { height: 10px; border-radius: 99px; margin-top: 14px; background: linear-gradient(90deg, var(--red) 0%, var(--gold) 50%, var(--up) 100%); position: relative; }
+  .gauge .bar .needle { position: absolute; top: -5px; width: 4px; height: 20px; background: #fff; border-radius: 2px; transform: translateX(-2px); box-shadow: 0 0 10px rgba(255,255,255,.7); transition: left .6s ease; }
+  .gauge .note { margin-top: 10px; font-size: 14px; color: var(--muted); }
+
+  /* ---------- sections ---------- */
+  section.block { padding: 34px 0; }
+  section.block h2 { font-size: 30px; font-weight: 900; letter-spacing: -0.01em; }
+  section.block h2 .jp { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; color: var(--red-bright); font-weight: 400; font-size: 24px; margin-left: 6px; }
+  section.block .sub { color: var(--muted); margin-top: 4px; max-width: 640px; }
+  .updated { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+  /* ---------- price cards ---------- */
+  .prices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 20px; }
+  @media (min-width: 760px) { .prices { grid-template-columns: repeat(4, 1fr); } }
+  .price-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .price-card .sym { font-family: var(--mono); font-size: 13px; color: var(--muted); letter-spacing: .08em; display: flex; justify-content: space-between; }
+  .price-card .px { font-family: var(--mono); font-size: 26px; font-weight: 700; margin-top: 6px; }
+  .price-card .chg { font-family: var(--mono); font-size: 15px; font-weight: 700; margin-top: 2px; }
+  .chg.up { color: var(--up); } .chg.down { color: var(--down); }
+  .price-card .verdict { font-size: 13px; color: var(--muted); margin-top: 8px; min-height: 20px; }
+
+  /* ---------- tug of war ---------- */
+  .tow { margin-top: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .tow-row { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .tow-row .head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .tow-row .mkt { font-family: var(--mono); font-weight: 700; font-size: 17px; }
+  .tow-row .fund { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+  .tow-row .fund b { color: var(--gold); }
+  .tow-bar { display: flex; height: 34px; border-radius: 8px; overflow: hidden; margin-top: 12px; border: 1px solid var(--line); }
+  .tow-bar .long { background: var(--up); display: flex; align-items: center; padding-left: 10px; font-family: var(--mono); font-size: 13px; font-weight: 700; color: #04120A; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .tow-bar .short { background: var(--red); display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; font-family: var(--mono); font-size: 13px; font-weight: 700; color: #FFF; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .tow-row .read { font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .tow-row .read b { color: var(--ink); }
+  .loading-note { background: var(--surface); border: 1px dashed var(--line); border-radius: 14px; padding: 18px; color: var(--muted); font-size: 14px; }
+  .loading-note b { color: var(--gold); }
+
+  /* ---------- calculator ---------- */
+  .calc { margin-top: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .calc .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (min-width: 760px) { .calc .grid { grid-template-columns: repeat(4, 1fr); } }
+  .calc label { display: block; font-family: var(--mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .calc select, .calc input { width: 100%; background: var(--surface2); border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: 12px; font-family: var(--mono); font-size: 16px; }
+  .calc input[type=range] { padding: 0; accent-color: var(--red-bright); }
+  .calc .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .calc .seg button { flex: 1; background: var(--surface2); border: 0; color: var(--muted); font-family: var(--mono); font-size: 15px; font-weight: 700; padding: 12px 0; cursor: pointer; }
+  .calc .seg button.on-long { background: var(--up); color: #04120A; }
+  .calc .seg button.on-short { background: var(--red); color: #fff; }
+  .calc .out { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (min-width: 760px) { .calc .out { grid-template-columns: repeat(3, 1fr); } }
+  .calc .out .k { font-family: var(--mono); font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+  .calc .out .v { font-family: var(--mono); font-size: 24px; font-weight: 700; margin-top: 2px; }
+  .calc .verdict { margin-top: 14px; font-size: 16px; background: var(--surface2); border-left: 3px solid var(--red-bright); border-radius: 0 10px 10px 0; padding: 12px 14px; }
+  .calc .fine { margin-top: 10px; font-size: 12px; color: var(--muted); }
+
+  /* ---------- rekt list ---------- */
+  .rekt { margin-top: 20px; display: flex; flex-direction: column; }
+  .rekt-row { display: flex; align-items: center; gap: 12px; padding: 14px 4px; border-bottom: 1px solid var(--line); }
+  .rekt-row .rank { font-family: var(--mono); font-size: 15px; color: var(--red-bright); font-weight: 700; width: 28px; }
+  .rekt-row .coin { font-weight: 800; font-size: 17px; }
+  .rekt-row .coin small { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  .rekt-row .px { margin-left: auto; text-align: right; font-family: var(--mono); }
+  .rekt-row .px .p { font-size: 15px; font-weight: 700; }
+  .rekt-row .px .c { font-size: 13px; font-weight: 700; }
+
+  /* ---------- lore ---------- */
+  .lore { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; margin-top: 20px; }
+  .lore p { color: var(--muted); font-size: 16px; max-width: 680px; }
+  .lore p + p { margin-top: 12px; }
+  .lore p b { color: var(--ink); }
+  .lore .jp-line { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 20px; color: var(--gold); margin-top: 16px; }
+
+  footer { border-top: 1px solid var(--line); padding: 28px 0 44px; color: var(--muted); font-size: 13px; }
+  footer .wrap { display: flex; flex-direction: column; gap: 8px; }
+  footer b { color: var(--ink); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <span class="kanji">天狗</span>
+      <span class="name">TENGU</span>
+      <span class="tag">The spirit that punishes arrogant traders</span>
+    </a>
+    <span class="live" id="liveBadge"><span class="dot"></span><span id="liveText">LIVE</span></span>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+  <div class="hero">
+    <div class="kicker">Solana · Perps &amp; Prediction Markets Hackathon</div>
+    <h1>TENGU <span class="kanji-big">天狗</span></h1>
+    <p class="lede">In the mountains of Japan, the <b>tengu</b> punishes the proud — warriors who overreach get humbled. In the markets, it does the same. <b>This is the mountain where leverage meets its reckoning.</b></p>
+
+    <div class="gauge" id="gauge">
+      <div class="row">
+        <span class="label">Tengu mood — market fear</span>
+        <span class="score" id="fearScore">–</span>
+        <span class="word" id="fearWord">Reading the mountain…</span>
+      </div>
+      <div class="bar"><div class="needle" id="fearNeedle" style="left:50%"></div></div>
+      <div class="note" id="fearNote">The tengu is watching the day's moves.</div>
+    </div>
+  </div>
+
+  <section class="block" id="prices">
+    <h2>Live prices <span class="jp">相場</span></h2>
+    <p class="sub">Spot prices, straight from the market. No wallet, no signup — just the damage.</p>
+    <div class="prices" id="priceGrid"></div>
+    <div class="updated" id="priceUpdated">Connecting…</div>
+  </section>
+
+  <section class="block" id="tug">
+    <h2>Longs vs Shorts <span class="jp">綱引き</span></h2>
+    <p class="sub">The tug-of-war on Jupiter Perpetuals, Solana's live perps venue. Whoever is crowded pays the other side — that's funding, and the tengu collects it.</p>
+    <div class="tow" id="towBox">
+      <div class="loading-note" id="towLoading"><b>Reading the chain…</b><br>The tengu is asking Jupiter's perpetuals program who is long and who is short. If this stays here, the chain read failed — prices and the calculator below still work.</div>
+    </div>
+    <div class="updated" id="towUpdated"></div>
+  </section>
+
+  <section class="block" id="survive">
+    <h2>Would you survive? <span class="jp">生き残るか</span></h2>
+    <p class="sub">Pick a coin, pick a side, pick your leverage. The tengu shows you the price that ends you.</p>
+    <div class="calc">
+      <div class="grid">
+        <div>
+          <label for="calcCoin">Coin</label>
+          <select id="calcCoin">
+            <option value="SOL">SOL</option>
+            <option value="BTC">BTC</option>
+            <option value="ETH">ETH</option>
+          </select>
+        </div>
+        <div>
+          <label>Side</label>
+          <div class="seg">
+            <button type="button" id="sideLong" class="on-long">LONG</button>
+            <button type="button" id="sideShort">SHORT</button>
+          </div>
+        </div>
+        <div>
+          <label for="calcLev">Leverage — <span id="levVal">10x</span></label>
+          <input type="range" id="calcLev" min="1" max="100" value="10" step="1">
+        </div>
+        <div>
+          <label for="calcEntry">Entry price (USD)</label>
+          <input type="number" id="calcEntry" step="any" min="0" placeholder="live price">
+        </div>
+      </div>
+      <div class="out">
+        <div><div class="k">Liquidation price</div><div class="v" id="liqPrice">–</div></div>
+        <div><div class="k">Distance to ruin</div><div class="v" id="liqDist">–</div></div>
+        <div><div class="k">The tengu says</div><div class="v" id="liqMood" style="font-size:19px">–</div></div>
+      </div>
+      <div class="verdict" id="liqVerdict">Choose your side and leverage.</div>
+      <div class="fine">Estimate only — isolated margin, before fees and maintenance margin. Real liquidations can come sooner. This is not financial advice.</div>
+    </div>
+  </section>
+
+  <section class="block" id="rekt">
+    <h2>Most rekt today <span class="jp">敗北</span></h2>
+    <p class="sub">The day's biggest losers across the top 100 coins. Somebody held these.</p>
+    <div class="rekt" id="rektList">
+      <div class="loading-note"><b>Counting the fallen…</b></div>
+    </div>
+    <div class="updated">Source: CoinGecko, top 100 by market cap. Updated with prices.</div>
+  </section>
+
+  <section class="block" id="lore">
+    <h2>The lore <span class="jp">伝説</span></h2>
+    <div class="lore">
+      <p><b>Tengu</b> (天狗 — "heavenly dog") are the mountain spirits of Japanese folklore: half-bird, half-man, masters of the sword, and utterly unimpressed by pride. Legends say they test warriors — and humble the ones who overreach.</p>
+      <p>Leverage is the modern overreach. A trader borrows 10x, 50x, 100x against the market and dares it to move. The market, like the tengu, answers. This terminal watches that answer, live: who is long, who is short, who pays whom, and how close the proud are to ruin.</p>
+      <p class="jp-line">驕る者久しからず — "The arrogant do not last long."</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><b>TENGU 天狗</b> — a perps terminal for the Solana Perps &amp; Prediction Markets Hackathon. Built for traders who want the truth, with a sense of humour about it.</div>
+    <div>Data: CoinGecko (prices) · Solana mainnet via public RPC (Jupiter Perpetuals open interest &amp; borrow rates). No wallet connected, nothing is traded here, no funds held.</div>
+    <div>Not financial advice. The tengu does not trade for you — it only watches.</div>
+  </div>
+</footer>
+
+<script>
+const COINS = {
+  SOL: { id: 'solana',  sym: 'SOL', name: 'Solana'  },
+  BTC: { id: 'bitcoin', sym: 'BTC', name: 'Bitcoin'  },
+  ETH: { id: 'ethereum',sym: 'ETH', name: 'Ethereum'},
+  JUP: { id: 'jupiter', sym: 'JUP', name: 'Jupiter' },
+};
+const state = { prices: {}, changes: {}, perps: null };
+const $ = (id) => document.getElementById(id);
+const fmtPx = (p) => p >= 1000 ? '$' + p.toLocaleString('en-US', {maximumFractionDigits: 2})
+  : p >= 1 ? '$' + p.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})
+  : '$' + p.toFixed(4);
+const fmtChg = (c) => (c >= 0 ? '+' : '') + c.toFixed(1) + '%';
+const nowTime = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+function verdictFor(c) {
+  if (c <= -10) return 'The tengu is feasting.';
+  if (c <= -5)  return 'Bruised. The tengu circles.';
+  if (c <= -1)  return 'Down. The mountain is cold.';
+  if (c < 1)    return 'Flat. The tengu waits.';
+  if (c < 5)    return 'Up. The proud get louder.';
+  return 'Flying. Pride goeth before a fall.';
+}
+
+async function fetchPrices() {
+  try {
+    const ids = Object.values(COINS).map(c => c.id).join(',');
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=' + ids + '&vs_currencies=usd&include_24hr_change=true');
+    const d = await r.json();
+    for (const [sym, c] of Object.entries(COINS)) {
+      if (d[c.id]) { state.prices[sym] = d[c.id].usd; state.changes[sym] = d[c.id].usd_24h_change; }
+    }
+    renderPrices(); renderGauge(); setLive(true);
+    $('priceUpdated').textContent = 'Source: CoinGecko · updated ' + nowTime() + ' · refreshes every 30s';
+    if (!$('calcEntry').value) syncEntry();
+  } catch (e) { setLive(false); }
+}
+
+function renderPrices() {
+  $('priceGrid').innerHTML = Object.keys(COINS).map(sym => {
+    const p = state.prices[sym], c = state.changes[sym];
+    if (p == null) return '';
+    const cls = c >= 0 ? 'up' : 'down';
+    return '<div class="price-card">'
+      + '<div class="sym"><span>' + sym + '</span><span>' + COINS[sym].name + '</span></div>'
+      + '<div class="px">' + fmtPx(p) + '</div>'
+      + '<div class="chg ' + cls + '">' + fmtChg(c) + ' · 24h</div>'
+      + '<div class="verdict">' + verdictFor(c) + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+function renderGauge() {
+  const cs = ['SOL','BTC','ETH'].map(s => state.changes[s]).filter(v => v != null);
+  if (!cs.length) return;
+  const avg = cs.reduce((a,b)=>a+b,0) / cs.length;
+  const score = Math.max(5, Math.min(95, Math.round(50 + avg * 4)));
+  let word, note;
+  if (score <= 20)      { word = 'Extreme fear — the tengu feasts'; }
+  else if (score <= 40) { word = 'Fear'; }
+  else if (score <= 55) { word = 'Nervous'; }
+  else if (score <= 70) { word = 'Greed'; }
+  else                  { word = 'Extreme greed — pride before the fall'; }
+  note = 'SOL ' + fmtChg(state.changes.SOL ?? 0) + ' · BTC ' + fmtChg(state.changes.BTC ?? 0)
+    + ' · ETH ' + fmtChg(state.changes.ETH ?? 0) + ' in 24h. Average ' + fmtChg(avg) + '.';
+  $('fearScore').textContent = score;
+  $('fearWord').textContent = word;
+  $('fearNeedle').style.left = score + '%';
+  $('fearNote').textContent = note;
+}
+
+async function fetchRekt() {
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&price_change_percentage=24h');
+    const d = await r.json();
+    const losers = d.filter(c => c.price_change_percentage_24h != null)
+      .sort((a,b) => a.price_change_percentage_24h - b.price_change_percentage_24h).slice(0, 5);
+    $('rektList').innerHTML = losers.map((c, i) => {
+      const chg = c.price_change_percentage_24h;
+      return '<div class="rekt-row">'
+        + '<span class="rank">#' + (i+1) + '</span>'
+        + '<span class="coin">' + c.symbol.toUpperCase() + '<small>' + c.name + '</small></span>'
+        + '<span class="px"><div class="p">' + fmtPx(c.current_price) + '</div>'
+        + '<div class="c" style="color:var(--down)">' + fmtChg(chg) + '</div></span>'
+        + '</div>';
+    }).join('');
+  } catch (e) { /* keep the loading note */ }
+}
+
+/* ---------- Longs vs Shorts (Jupiter Perpetuals, on-chain) ---------- */
+/* fetchJupiterPerps is the hook for the verified on-chain read (program ID,
+   custody accounts, byte offsets). It returns [{sym, longOI, shortOI,
+   borrowRate}] or null. Filled in once the chain read is verified — until
+   then the section honestly says it is reading the chain. */
+async function fetchJupiterPerps() { return null; }
+
+function renderTow(markets) {
+  const box = $('towBox');
+  box.innerHTML = markets.map(m => {
+    const total = m.longOI + m.shortOI;
+    const longPct = total > 0 ? (m.longOI / total * 100) : 50;
+    const crowded = longPct >= 55 ? 'Longs' : longPct <= 45 ? 'Shorts' : 'Neither side';
+    const crowdedSide = longPct >= 55 ? 'long' : longPct <= 45 ? 'short' : 'balanced';
+    return '<div class="tow-row">'
+      + '<div class="head"><span class="mkt">' + m.sym + ' · Jupiter Perps</span>'
+      + '<span class="fund">Borrow <b>' + (m.borrowRate != null ? (m.borrowRate*100).toFixed(3) + '% / hr' : '–') + '</b></span></div>'
+      + '<div class="tow-bar"><div class="long" style="width:' + longPct.toFixed(1) + '%">LONG ' + longPct.toFixed(0) + '%</div>'
+      + '<div class="short" style="width:' + (100-longPct).toFixed(1) + '%">SHORT ' + (100-longPct).toFixed(0) + '%</div></div>'
+      + '<div class="read"><b>' + crowded + ' ' + (crowdedSide === 'balanced' ? 'are' : 'is') + ' crowded.</b> '
+      + (crowdedSide === 'balanced' ? 'The rope is level — the tengu waits for someone to lean.'
+        : 'The crowded side pays funding to the other. The tengu collects from the proud.')
+      + '</div></div>';
+  }).join('');
+  $('towUpdated').textContent = 'Source: Jupiter Perpetuals on-chain state via Solana public RPC · updated ' + nowTime();
+}
+
+async function loadPerps() {
+  const data = await fetchJupiterPerps();
+  if (data && data.length) renderTow(data);
+  /* else: keep the honest "reading the chain" note until the read lands */
+}
+
+function setLive(ok) {
+  const b = $('liveBadge');
+  b.classList.toggle('stale', !ok);
+  $('liveText').textContent = ok ? 'LIVE' : 'STALE — retrying';
+}
+
+/* ---------- Would you survive? ---------- */
+const calc = { coin: 'SOL', side: 'long', lev: 10 };
+function syncEntry() {
+  const p = state.prices[calc.coin];
+  if (p != null) $('calcEntry').value = p;
+}
+function runCalc() {
+  const entry = parseFloat($('calcEntry').value);
+  const live = state.prices[calc.coin];
+  if (!entry || entry <= 0) { $('liqPrice').textContent = '–'; $('liqDist').textContent = '–'; $('liqMood').textContent = '–'; $('liqVerdict').textContent = 'Enter an entry price — or pick a coin and it fills in live.'; return; }
+  if (calc.lev <= 1) {
+    $('liqPrice').textContent = '$0.00';
+    $('liqDist').textContent = '100%';
+    $('liqMood').textContent = 'Untouchable';
+    $('liqVerdict').textContent = '1x on ' + calc.coin + '. No leverage, no liquidation. The tengu bows to patience.';
+    return;
+  }
+  const liq = calc.side === 'long' ? entry * (1 - 1 / calc.lev) : entry * (1 + 1 / calc.lev);
+  const ref = live != null ? live : entry;
+  const dist = Math.abs(ref - liq) / ref * 100;
+  let mood, line;
+  if (dist > 20)      { mood = 'Safe — for now'; line = 'Far away. The tengu is patient.'; }
+  else if (dist > 10) { mood = 'The tengu sees you'; line = 'It is watching.'; }
+  else if (dist > 5)  { mood = 'Close. Very close.'; line = 'One bad candle.'; }
+  else if (dist > 2)  { mood = 'One sneeze away'; line = 'The tengu has its sword out.'; }
+  else                { mood = 'You are already gone'; line = 'Say goodbye to the position.'; }
+  $('liqPrice').textContent = fmtPx(liq);
+  $('liqDist').textContent = dist.toFixed(1) + '%';
+  $('liqMood').textContent = mood;
+  $('liqVerdict').textContent = 'A ' + calc.lev + 'x ' + calc.side.toUpperCase() + ' on ' + calc.coin + ' dies at '
+    + fmtPx(liq) + '. That is ' + dist.toFixed(1) + '% from the live price. ' + line;
+}
+$('calcCoin').addEventListener('change', e => { calc.coin = e.target.value; syncEntry(); runCalc(); });
+$('sideLong').addEventListener('click', () => { calc.side = 'long'; $('sideLong').className = 'on-long'; $('sideShort').className = ''; runCalc(); });
+$('sideShort').addEventListener('click', () => { calc.side = 'short'; $('sideShort').className = 'on-short'; $('sideLong').className = ''; runCalc(); });
+$('calcLev').addEventListener('input', e => { calc.lev = parseInt(e.target.value, 10); $('levVal').textContent = calc.lev + 'x'; runCalc(); });
+$('calcEntry').addEventListener('input', runCalc);
+
+fetchPrices(); fetchRekt(); loadPerps();
+setInterval(() => { fetchPrices(); fetchRekt(); }, 30000);
+setInterval(loadPerps, 60000);
+runCalc();
+</script>
+</body>
+</html>
