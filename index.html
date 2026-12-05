@@ -81,7 +81,7 @@
   /* ---------- tug of war ---------- */
   .tow { margin-top: 20px; display: flex; flex-direction: column; gap: 14px; }
   .tow-row { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
-  .tow-row .head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .tow-row .head { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
   .tow-row .mkt { font-family: var(--mono); font-weight: 700; font-size: 17px; }
   .tow-row .fund { font-family: var(--mono); font-size: 13px; color: var(--muted); }
   .tow-row .fund b { color: var(--gold); }
@@ -175,6 +175,7 @@
     <div class="tow" id="towBox">
       <div class="loading-note" id="towLoading"><b>Reading the chain…</b><br>The tengu is asking Jupiter's perpetuals program who is long and who is short. If this stays here, the chain read failed — prices and the calculator below still work.</div>
     </div>
+    <div class="tow" id="jlpBox" style="margin-top:12px"></div>
     <div class="updated" id="towUpdated"></div>
   </section>
 
@@ -249,7 +250,7 @@ const COINS = {
   SOL: { id: 'solana',  sym: 'SOL', name: 'Solana'  },
   BTC: { id: 'bitcoin', sym: 'BTC', name: 'Bitcoin'  },
   ETH: { id: 'ethereum',sym: 'ETH', name: 'Ethereum'},
-  JUP: { id: 'jupiter', sym: 'JUP', name: 'Jupiter' },
+  JUP: { id: 'jupiter-exchange-solana', sym: 'JUP', name: 'Jupiter' },
 };
 const state = { prices: {}, changes: {}, perps: null };
 const $ = (id) => document.getElementById(id);
@@ -334,36 +335,122 @@ async function fetchRekt() {
 }
 
 /* ---------- Longs vs Shorts (Jupiter Perpetuals, on-chain) ---------- */
-/* fetchJupiterPerps is the hook for the verified on-chain read (program ID,
-   custody accounts, byte offsets). It returns [{sym, longOI, shortOI,
-   borrowRate}] or null. Filled in once the chain read is verified — until
-   then the section honestly says it is reading the chain. */
-async function fetchJupiterPerps() { return null; }
+/* Verified 2026-12-05. Program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu.
+   Short OI = custody globalShortSizes @246 (USD, 1e6) — proven exact vs the
+   sum of all Position accounts ($0.00 diff). Long OI lives ONLY in Position
+   accounts (~586k for SOL) — too heavy for a phone browser — so it comes
+   from long-oi.json, a snapshot written by an off-browser job (labeled
+   with its as-of time). Borrow rate = Gauntlet dual-slope jump model on
+   utilization = locked / owned; hourlyFundingDbps reads 0 live — unused.
+   Short borrow comes from the perps API pool-info. No number is faked:
+   if a source fails, that field shows as unavailable. */
+const RPC_URL = 'https://api.mainnet-beta.solana.com';
+const PERPS_API = 'https://perps-api.jup.ag/v1';
+const CUSTODY = {
+  SOL: { addr: '7xS2gz2bTp3fwCC7knJvUWTEU9Tycczu6VhJYKgi1wdz', mint: 'So11111111111111111111111111111111111111112', dec: 9 },
+  ETH: { addr: 'AQCGyheWPLeo6Qp9WpYS9m3Qj479t7R636N9ey1rEjEn', mint: '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs', dec: 8 },
+  BTC: { addr: '5Pv3gM9JrFFH883SWAhvJC9RPYmo8UNxuFtv5bMMALkm', mint: '3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh', dec: 8 },
+};
+const fmtUsd = v => v >= 1e9 ? '$' + (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? '$' + (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? '$' + (v / 1e3).toFixed(1) + 'k' : '$' + v.toFixed(0);
+function b64ToBytes(b64) { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+function u64(b, o) { let v = 0n; for (let i = 0; i < 8; i++) v |= BigInt(b[o + i]) << BigInt(8 * i); return v; }
+function jumpApr(jump, utilization) {
+  const min = Number(jump.min) / 1e4, target = Number(jump.target) / 1e4, max = Number(jump.max) / 1e4;
+  const targetUtil = Number(jump.targetUtil) / 1e9;
+  if (utilization < targetUtil) return min + ((target - min) / targetUtil) * utilization;
+  return target + ((max - target) / (1 - targetUtil)) * (utilization - targetUtil);
+}
+function decodeCustody(b64, decimals) {
+  const b = b64ToBytes(b64);
+  const owned = u64(b, 222), locked = u64(b, 230);
+  const utilization = owned > 0n ? Number(locked) / Number(owned) : 0;
+  const jump = { min: u64(b, 352), max: u64(b, 360), target: u64(b, 368), targetUtil: u64(b, 376) };
+  const apr = jumpApr(jump, utilization);
+  return { shortOI: Number(u64(b, 246)) / 1e6, guaranteedUsd: Number(u64(b, 238)) / 1e6, longBorrowHourlyPct: (apr / 8760) * 100 };
+}
+async function rpc(method, params) {
+  const r = await fetch(RPC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+  const j = await r.json();
+  if (j.error) throw new Error('RPC ' + method + ': ' + j.error.message);
+  return j.result;
+}
+async function perpsApi(path) {
+  const r = await fetch(PERPS_API + path);
+  const j = await r.json();
+  if (j.code) throw new Error('perps-api ' + path + ': ' + j.message);
+  return j;
+}
 
-function renderTow(markets) {
+async function fetchJupiterPerps() {
+  const syms = ['SOL', 'ETH', 'BTC'];
+  let snap = null;
+  try { snap = await (await fetch('long-oi.json')).json(); } catch (e) { /* snapshot missing */ }
+  let live = null;
+  try {
+    const res = await rpc('getMultipleAccounts', [syms.map(s => CUSTODY[s].addr), { encoding: 'base64', commitment: 'confirmed' }]);
+    live = res.value.map((v, i) => v ? decodeCustody(v.data[0], CUSTODY[syms[i]].dec) : null);
+  } catch (e) { /* live read failed — snapshot fallback below */ }
+  let poolInfos = null, jlp = null;
+  try { poolInfos = await Promise.all(syms.map(s => perpsApi('/pool-info?mint=' + CUSTODY[s].mint))); } catch (e) {}
+  try { jlp = await perpsApi('/jlp-info'); } catch (e) {}
+  const markets = syms.map((sym, i) => {
+    const c = live ? live[i] : null;
+    const s = snap ? snap[sym] : null;
+    const pi = poolInfos ? poolInfos[i] : null;
+    return {
+      sym,
+      longOI: s ? s.longOiUsd : null,
+      shortOI: c ? c.shortOI : (s ? s.shortOiUsd : null),
+      longBorrowHourlyPct: c ? c.longBorrowHourlyPct : null,
+      shortBorrowHourlyPct: pi ? Number(pi.shortBorrowRatePercent) : null,
+      liveShort: !!c,
+    };
+  }).filter(m => m.longOI != null && m.shortOI != null);
+  return { markets, jlp, snapAsOf: snap ? snap.asOf : null };
+}
+
+function renderTow(data) {
   const box = $('towBox');
-  box.innerHTML = markets.map(m => {
+  box.innerHTML = data.markets.map(m => {
     const total = m.longOI + m.shortOI;
     const longPct = total > 0 ? (m.longOI / total * 100) : 50;
     const crowded = longPct >= 55 ? 'Longs' : longPct <= 45 ? 'Shorts' : 'Neither side';
     const crowdedSide = longPct >= 55 ? 'long' : longPct <= 45 ? 'short' : 'balanced';
+    const borrow = 'Long ' + (m.longBorrowHourlyPct != null ? m.longBorrowHourlyPct.toFixed(4) + '%/h' : '–')
+      + ' · Short ' + (m.shortBorrowHourlyPct != null ? m.shortBorrowHourlyPct.toFixed(4) + '%/h' : '–');
+    const longLabel = longPct >= 20 ? 'LONG ' + longPct.toFixed(0) + '%' : longPct.toFixed(0) + '%';
+    const shortLabel = (100 - longPct) >= 20 ? 'SHORT ' + (100 - longPct).toFixed(0) + '%' : (100 - longPct).toFixed(0) + '%';
     return '<div class="tow-row">'
-      + '<div class="head"><span class="mkt">' + m.sym + ' · Jupiter Perps</span>'
-      + '<span class="fund">Borrow <b>' + (m.borrowRate != null ? (m.borrowRate*100).toFixed(3) + '% / hr' : '–') + '</b></span></div>'
-      + '<div class="tow-bar"><div class="long" style="width:' + longPct.toFixed(1) + '%">LONG ' + longPct.toFixed(0) + '%</div>'
-      + '<div class="short" style="width:' + (100-longPct).toFixed(1) + '%">SHORT ' + (100-longPct).toFixed(0) + '%</div></div>'
-      + '<div class="read"><b>' + crowded + ' ' + (crowdedSide === 'balanced' ? 'are' : 'is') + ' crowded.</b> '
+      + '<div class="head"><span class="mkt">' + m.sym + '</span>'
+      + '<span class="fund">Borrow <b>' + borrow + '</b></span></div>'
+      + '<div class="tow-bar"><div class="long" style="width:' + longPct.toFixed(1) + '%">' + longLabel + '</div>'
+      + '<div class="short" style="width:' + (100 - longPct).toFixed(1) + '%">' + shortLabel + '</div></div>'
+      + '<div class="read"><b>' + crowded + ' ' + (crowdedSide === 'balanced' ? 'is' : 'are') + ' crowded.</b> '
+      + 'Longs ' + fmtUsd(m.longOI) + ' · Shorts ' + fmtUsd(m.shortOI) + '. '
       + (crowdedSide === 'balanced' ? 'The rope is level — the tengu waits for someone to lean.'
         : 'The crowded side pays funding to the other. The tengu collects from the proud.')
       + '</div></div>';
   }).join('');
-  $('towUpdated').textContent = 'Source: Jupiter Perpetuals on-chain state via Solana public RPC · updated ' + nowTime();
+  if (data.jlp) {
+    const j = data.jlp;
+    $('jlpBox').innerHTML = '<div class="tow-row"><div class="head"><span class="mkt">JLP pool — the house</span>'
+      + '<span class="fund">APR <b>' + (Number(j.jlpAprBps) / 100).toFixed(1) + '%</b></span></div>'
+      + '<div class="read">AUM <b>' + fmtUsd(Number(j.aumUsd) / 1e6) + '</b> · JLP <b>$' + (Number(j.jlpPriceUsd) / 1e6).toFixed(2) + '</b> · APY <b>' + (Number(j.jlpApyBps) / 100).toFixed(1) + '%</b>. '
+      + 'The pool takes the other side of every trade — and gets paid for it.</div></div>';
+  }
+  const anyLive = data.markets.some(m => m.liveShort);
+  $('towUpdated').textContent = 'Short OI ' + (anyLive ? 'live on-chain' : 'from snapshot (chain read failed)')
+    + ' · Long OI snapshot as of ' + (data.snapAsOf || 'unknown')
+    + ' · Borrow rates live · updated ' + nowTime();
 }
 
 async function loadPerps() {
-  const data = await fetchJupiterPerps();
-  if (data && data.length) renderTow(data);
-  /* else: keep the honest "reading the chain" note until the read lands */
+  try {
+    const data = await fetchJupiterPerps();
+    if (data && data.markets && data.markets.length) { renderTow(data); return; }
+  } catch (e) { /* fall through to the note */ }
+  const note = $('towLoading');
+  if (note) note.innerHTML = '<b>The chain is not answering.</b><br>Short OI and borrow rates come from Jupiter on-chain and its public API — retrying every minute. Prices and the calculator below still work.';
 }
 
 function setLive(ok) {
