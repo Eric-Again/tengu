@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tengu — the spirit that punishes arrogant traders</title>
+<title>Tengu: the spirit that punishes arrogant traders</title>
 <meta name="description" content="Tengu is a perps terminal on Solana. Live prices, longs vs shorts, funding, and a reckoning for the over-leveraged. No wallet needed.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -149,11 +149,11 @@
   <div class="hero">
     <div class="kicker">Solana · Perps &amp; Prediction Markets Hackathon</div>
     <h1>TENGU <span class="kanji-big">天狗</span></h1>
-    <p class="lede">In the mountains of Japan, the <b>tengu</b> punishes the proud — warriors who overreach get humbled. In the markets, it does the same. <b>This is the mountain where leverage meets its reckoning.</b></p>
+    <p class="lede">In the mountains of Japan, the <b>tengu</b> punishes the proud. Warriors who overreach get humbled. In the markets, it does the same. <b>This is the mountain where leverage meets its reckoning.</b></p>
 
     <div class="gauge" id="gauge">
       <div class="row">
-        <span class="label">Tengu mood — market fear</span>
+        <span class="label">Tengu mood: market fear</span>
         <span class="score" id="fearScore">–</span>
         <span class="word" id="fearWord">Reading the mountain…</span>
       </div>
@@ -164,16 +164,16 @@
 
   <section class="block" id="prices">
     <h2>Live prices <span class="jp">相場</span></h2>
-    <p class="sub">Spot prices, straight from the market. No wallet, no signup — just the damage.</p>
+    <p class="sub">Spot prices, straight from the market. No wallet, no signup. Just the damage.</p>
     <div class="prices" id="priceGrid"></div>
     <div class="updated" id="priceUpdated">Connecting…</div>
   </section>
 
   <section class="block" id="tug">
     <h2>Longs vs Shorts <span class="jp">綱引き</span></h2>
-    <p class="sub">The tug-of-war on Jupiter Perpetuals, Solana's live perps venue. Whoever is crowded pays the other side — that's funding, and the tengu collects it.</p>
+    <p class="sub">The tug-of-war on Jupiter Perpetuals, Solana's live perps venue. Whoever is crowded pays the other side. That's funding, and the tengu collects it.</p>
     <div class="tow" id="towBox">
-      <div class="loading-note" id="towLoading"><b>Reading the chain…</b><br>The tengu is asking Jupiter's perpetuals program who is long and who is short. If this stays here, the chain read failed — prices and the calculator below still work.</div>
+      <div class="loading-note" id="towLoading"><b>Reading the chain…</b><br>The tengu is asking Jupiter's perpetuals program who is long and who is short. If this stays here, the chain read failed. Prices and the calculator below still work.</div>
     </div>
     <div class="tow" id="jlpBox" style="margin-top:12px"></div>
     <div class="updated" id="towUpdated"></div>
@@ -200,7 +200,7 @@
           </div>
         </div>
         <div>
-          <label for="calcLev">Leverage — <span id="levVal">10x</span></label>
+          <label for="calcLev">Leverage: <span id="levVal">10x</span></label>
           <input type="range" id="calcLev" min="1" max="100" value="10" step="1">
         </div>
         <div>
@@ -214,7 +214,7 @@
         <div><div class="k">The tengu says</div><div class="v" id="liqMood" style="font-size:19px">–</div></div>
       </div>
       <div class="verdict" id="liqVerdict">Choose your side and leverage.</div>
-      <div class="fine">Estimate only — isolated margin, before fees and maintenance margin. Real liquidations can come sooner. This is not financial advice.</div>
+      <div class="fine">Estimate only, for isolated margin, before fees and maintenance margin. Real liquidations can come sooner. This is not financial advice.</div>
     </div>
   </section>
 
@@ -230,18 +230,18 @@
   <section class="block" id="lore">
     <h2>The lore <span class="jp">伝説</span></h2>
     <div class="lore">
-      <p><b>Tengu</b> (天狗 — "heavenly dog") are the mountain spirits of Japanese folklore: half-bird, half-man, masters of the sword, and utterly unimpressed by pride. Legends say they test warriors — and humble the ones who overreach.</p>
+      <p><b>Tengu</b> (天狗, "heavenly dog") are the mountain spirits of Japanese folklore: half-bird, half-man, masters of the sword, and utterly unimpressed by pride. Legends say they test warriors and humble the ones who overreach.</p>
       <p>Leverage is the modern overreach. A trader borrows 10x, 50x, 100x against the market and dares it to move. The market, like the tengu, answers. This terminal watches that answer, live: who is long, who is short, who pays whom, and how close the proud are to ruin.</p>
-      <p class="jp-line">驕る者久しからず — "The arrogant do not last long."</p>
+      <p class="jp-line">驕る者久しからず ("The arrogant do not last long.")</p>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <div><b>TENGU 天狗</b> — a perps terminal for the Solana Perps &amp; Prediction Markets Hackathon. Built for traders who want the truth, with a sense of humour about it.</div>
+    <div><b>TENGU 天狗</b> is a perps terminal for the Solana Perps &amp; Prediction Markets Hackathon. Built for traders who want the truth, with a sense of humour about it.</div>
     <div>Data: CoinGecko (prices) · Solana mainnet via public RPC (Jupiter Perpetuals open interest &amp; borrow rates). No wallet connected, nothing is traded here, no funds held.</div>
-    <div>Not financial advice. The tengu does not trade for you — it only watches.</div>
+    <div>Not financial advice. The tengu does not trade for you. It only watches.</div>
   </div>
 </footer>
 
@@ -303,11 +303,11 @@ function renderGauge() {
   const avg = cs.reduce((a,b)=>a+b,0) / cs.length;
   const score = Math.max(5, Math.min(95, Math.round(50 + avg * 4)));
   let word, note;
-  if (score <= 20)      { word = 'Extreme fear — the tengu feasts'; }
+  if (score <= 20)      { word = 'Extreme fear. The tengu feasts'; }
   else if (score <= 40) { word = 'Fear'; }
   else if (score <= 55) { word = 'Nervous'; }
   else if (score <= 70) { word = 'Greed'; }
-  else                  { word = 'Extreme greed — pride before the fall'; }
+  else                  { word = 'Extreme greed. Pride before the fall'; }
   note = 'SOL ' + fmtChg(state.changes.SOL ?? 0) + ' · BTC ' + fmtChg(state.changes.BTC ?? 0)
     + ' · ETH ' + fmtChg(state.changes.ETH ?? 0) + ' in 24h. Average ' + fmtChg(avg) + '.';
   $('fearScore').textContent = score;
@@ -336,12 +336,12 @@ async function fetchRekt() {
 
 /* ---------- Longs vs Shorts (Jupiter Perpetuals, on-chain) ---------- */
 /* Verified 2026-12-05. Program PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu.
-   Short OI = custody globalShortSizes @246 (USD, 1e6) — proven exact vs the
+   Short OI = custody globalShortSizes @246 (USD, 1e6), proven exact vs the
    sum of all Position accounts ($0.00 diff). Long OI lives ONLY in Position
-   accounts (~586k for SOL) — too heavy for a phone browser — so it comes
+   accounts (~586k for SOL), too heavy for a phone browser, so it comes
    from long-oi.json, a snapshot written by an off-browser job (labeled
    with its as-of time). Borrow rate = Gauntlet dual-slope jump model on
-   utilization = locked / owned; hourlyFundingDbps reads 0 live — unused.
+   utilization = locked / owned. hourlyFundingDbps reads 0 live, so ignore it.
    Short borrow comes from the perps API pool-info. No number is faked:
    if a source fails, that field shows as unavailable. */
 const RPC_URL = 'https://api.mainnet-beta.solana.com';
@@ -389,7 +389,7 @@ async function fetchJupiterPerps() {
   try {
     const res = await rpc('getMultipleAccounts', [syms.map(s => CUSTODY[s].addr), { encoding: 'base64', commitment: 'confirmed' }]);
     live = res.value.map((v, i) => v ? decodeCustody(v.data[0], CUSTODY[syms[i]].dec) : null);
-  } catch (e) { /* live read failed — snapshot fallback below */ }
+  } catch (e) { /* live read failed, so use the snapshot fallback below */ }
   let poolInfos = null, jlp = null;
   try { poolInfos = await Promise.all(syms.map(s => perpsApi('/pool-info?mint=' + CUSTODY[s].mint))); } catch (e) {}
   try { jlp = await perpsApi('/jlp-info'); } catch (e) {}
@@ -427,16 +427,16 @@ function renderTow(data) {
       + '<div class="short" style="width:' + (100 - longPct).toFixed(1) + '%">' + shortLabel + '</div></div>'
       + '<div class="read"><b>' + crowded + ' ' + (crowdedSide === 'balanced' ? 'is' : 'are') + ' crowded.</b> '
       + 'Longs ' + fmtUsd(m.longOI) + ' · Shorts ' + fmtUsd(m.shortOI) + '. '
-      + (crowdedSide === 'balanced' ? 'The rope is level — the tengu waits for someone to lean.'
+      + (crowdedSide === 'balanced' ? 'The rope is level. The tengu waits for someone to lean.'
         : 'The crowded side pays funding to the other. The tengu collects from the proud.')
       + '</div></div>';
   }).join('');
   if (data.jlp) {
     const j = data.jlp;
-    $('jlpBox').innerHTML = '<div class="tow-row"><div class="head"><span class="mkt">JLP pool — the house</span>'
+    $('jlpBox').innerHTML = '<div class="tow-row"><div class="head"><span class="mkt">JLP pool: the house</span>'
       + '<span class="fund">APR <b>' + (Number(j.jlpAprBps) / 100).toFixed(1) + '%</b></span></div>'
       + '<div class="read">AUM <b>' + fmtUsd(Number(j.aumUsd) / 1e6) + '</b> · JLP <b>$' + (Number(j.jlpPriceUsd) / 1e6).toFixed(2) + '</b> · APY <b>' + (Number(j.jlpApyBps) / 100).toFixed(1) + '%</b>. '
-      + 'The pool takes the other side of every trade — and gets paid for it.</div></div>';
+      + 'The pool takes the other side of every trade and gets paid for it.</div></div>';
   }
   const anyLive = data.markets.some(m => m.liveShort);
   $('towUpdated').textContent = 'Short OI ' + (anyLive ? 'live on-chain' : 'from snapshot (chain read failed)')
@@ -450,13 +450,13 @@ async function loadPerps() {
     if (data && data.markets && data.markets.length) { renderTow(data); return; }
   } catch (e) { /* fall through to the note */ }
   const note = $('towLoading');
-  if (note) note.innerHTML = '<b>The chain is not answering.</b><br>Short OI and borrow rates come from Jupiter on-chain and its public API — retrying every minute. Prices and the calculator below still work.';
+  if (note) note.innerHTML = '<b>The chain is not answering.</b><br>Short OI and borrow rates come from Jupiter on-chain and its public API. Retrying every minute. Prices and the calculator below still work.';
 }
 
 function setLive(ok) {
   const b = $('liveBadge');
   b.classList.toggle('stale', !ok);
-  $('liveText').textContent = ok ? 'LIVE' : 'STALE — retrying';
+  $('liveText').textContent = ok ? 'LIVE' : 'STALE, retrying';
 }
 
 /* ---------- Would you survive? ---------- */
@@ -468,7 +468,7 @@ function syncEntry() {
 function runCalc() {
   const entry = parseFloat($('calcEntry').value);
   const live = state.prices[calc.coin];
-  if (!entry || entry <= 0) { $('liqPrice').textContent = '–'; $('liqDist').textContent = '–'; $('liqMood').textContent = '–'; $('liqVerdict').textContent = 'Enter an entry price — or pick a coin and it fills in live.'; return; }
+  if (!entry || entry <= 0) { $('liqPrice').textContent = '–'; $('liqDist').textContent = '–'; $('liqMood').textContent = '–'; $('liqVerdict').textContent = 'Enter an entry price, or pick a coin and it fills in live.'; return; }
   if (calc.lev <= 1) {
     $('liqPrice').textContent = '$0.00';
     $('liqDist').textContent = '100%';
@@ -480,7 +480,7 @@ function runCalc() {
   const ref = live != null ? live : entry;
   const dist = Math.abs(ref - liq) / ref * 100;
   let mood, line;
-  if (dist > 20)      { mood = 'Safe — for now'; line = 'Far away. The tengu is patient.'; }
+  if (dist > 20)      { mood = 'Safe, for now'; line = 'Far away. The tengu is patient.'; }
   else if (dist > 10) { mood = 'The tengu sees you'; line = 'It is watching.'; }
   else if (dist > 5)  { mood = 'Close. Very close.'; line = 'One bad candle.'; }
   else if (dist > 2)  { mood = 'One sneeze away'; line = 'The tengu has its sword out.'; }
