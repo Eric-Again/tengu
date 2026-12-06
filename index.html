@@ -128,6 +128,41 @@
   .lore p b { color: var(--ink); }
   .lore .jp-line { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 20px; color: var(--gold); margin-top: 16px; }
 
+  /* ---------- paper trading ---------- */
+  .paper-top { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .paper-stat .k { font-family: var(--mono); font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+  .paper-stat .v { font-family: var(--mono); font-size: 26px; font-weight: 700; margin-top: 2px; }
+  .reset-btn { margin-left: auto; background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 10px; padding: 10px 14px; font-family: var(--mono); font-size: 13px; cursor: pointer; }
+  .reset-btn:hover { color: var(--ink); border-color: var(--muted); }
+  .open-btn { width: 100%; margin-top: 16px; background: var(--red-bright); color: #fff; border: 0; border-radius: 12px; padding: 15px; font-family: var(--sans); font-size: 17px; font-weight: 800; cursor: pointer; }
+  .open-btn:disabled { opacity: .45; cursor: default; }
+  .paper-msg { margin-top: 10px; font-size: 14px; color: var(--muted); min-height: 20px; }
+  .paper-msg.err { color: var(--down); }
+  .pos { background: var(--surface2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 12px; }
+  .pos .head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .pos .title { font-family: var(--mono); font-weight: 700; font-size: 16px; }
+  .pos .title .side-long { color: var(--up); }
+  .pos .title .side-short { color: var(--red-bright); }
+  .pos .pnl { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+  .pnl.up { color: var(--up); } .pnl.down { color: var(--down); }
+  .pos .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .pos .cell .k { font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .pos .cell .v { font-family: var(--mono); font-size: 15px; font-weight: 700; margin-top: 1px; }
+  .pos .close-btn { margin-top: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: 10px 14px; font-family: var(--mono); font-size: 13px; font-weight: 700; cursor: pointer; }
+  .pos .close-btn:hover { border-color: var(--gold); }
+  .grave { margin-top: 18px; }
+  .grave h3 { font-size: 17px; font-weight: 800; }
+  .grave .sub2 { font-size: 13px; color: var(--muted); margin: 2px 0 6px; }
+  .grave-row { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+  .grave-row .what { font-weight: 700; font-size: 15px; }
+  .grave-row .what small { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  .grave-row .out { margin-left: auto; text-align: right; font-family: var(--mono); }
+  .grave-row .out .r { font-size: 14px; font-weight: 700; }
+  .grave-row .out .r.rekt { color: var(--red-bright); }
+  .grave-row .out .r.ok { color: var(--up); }
+  .grave-row .out .p { font-size: 13px; font-weight: 700; }
+  .empty-note { color: var(--muted); font-size: 14px; padding: 10px 0; }
+
   footer { border-top: 1px solid var(--line); padding: 28px 0 44px; color: var(--muted); font-size: 13px; }
   footer .wrap { display: flex; flex-direction: column; gap: 8px; }
   footer b { color: var(--ink); }
@@ -218,6 +253,48 @@
     </div>
   </section>
 
+  <section class="block" id="paper">
+    <h2>Trade against the tengu <span class="jp">挑戦</span></h2>
+    <p class="sub">Paper trading. No real money, real prices, real reckoning. You start with $1,000 of the tengu's money. Open a position and it lives or dies on the live price.</p>
+    <div class="calc">
+      <div class="paper-top">
+        <div class="paper-stat"><div class="k">Paper balance</div><div class="v" id="paperBalance">$1,000.00</div></div>
+        <div class="paper-stat"><div class="k">Locked in positions</div><div class="v" id="paperLocked">$0.00</div></div>
+        <button type="button" id="paperReset" class="reset-btn">Start over</button>
+      </div>
+      <div class="grid">
+        <div>
+          <label for="paperCoin">Coin</label>
+          <select id="paperCoin">
+            <option value="SOL">SOL</option>
+            <option value="BTC">BTC</option>
+            <option value="ETH">ETH</option>
+          </select>
+        </div>
+        <div>
+          <label>Side</label>
+          <div class="seg">
+            <button type="button" id="paperLong" class="on-long">LONG</button>
+            <button type="button" id="paperShort">SHORT</button>
+          </div>
+        </div>
+        <div>
+          <label for="paperLev">Leverage: <span id="paperLevVal">10x</span></label>
+          <input type="range" id="paperLev" min="1" max="100" value="10" step="1">
+        </div>
+        <div>
+          <label for="paperSize">Size (USD)</label>
+          <input type="number" id="paperSize" step="any" min="10" value="100">
+        </div>
+      </div>
+      <button type="button" id="paperOpen" class="open-btn">Open position</button>
+      <div class="paper-msg" id="paperMsg"></div>
+      <div id="paperPositions"></div>
+      <div class="fine">Paper money only. Entry is the live price when you open. Positions use the same liquidation math as the calculator. If the price hits your liquidation, the tengu closes you out and keeps your margin. This is not financial advice.</div>
+    </div>
+    <div class="grave" id="paperGraveyard"></div>
+  </section>
+
   <section class="block" id="rekt">
     <h2>Most rekt today <span class="jp">敗北</span></h2>
     <p class="sub">The day's biggest losers across the top 100 coins. Somebody held these.</p>
@@ -240,8 +317,8 @@
 <footer>
   <div class="wrap">
     <div><b>TENGU 天狗</b> is a perps terminal for the Solana Perps &amp; Prediction Markets Hackathon. Built for traders who want the truth, with a sense of humour about it.</div>
-    <div>Data: CoinGecko (prices) · Solana mainnet via public RPC (Jupiter Perpetuals open interest &amp; borrow rates). No wallet connected, nothing is traded here, no funds held.</div>
-    <div>Not financial advice. The tengu does not trade for you. It only watches.</div>
+    <div>Data: CoinGecko (prices) · Solana mainnet via public RPC (Jupiter Perpetuals open interest &amp; borrow rates). No wallet connected. Paper trading only, no real money moves.</div>
+    <div>Not financial advice. The tengu does not trade for you. It lets you trade paper and watches what happens.</div>
   </div>
 </footer>
 
@@ -277,7 +354,7 @@ async function fetchPrices() {
     for (const [sym, c] of Object.entries(COINS)) {
       if (d[c.id]) { state.prices[sym] = d[c.id].usd; state.changes[sym] = d[c.id].usd_24h_change; }
     }
-    renderPrices(); renderGauge(); setLive(true);
+    renderPrices(); renderGauge(); updatePaper(); setLive(true);
     $('priceUpdated').textContent = 'Source: CoinGecko · updated ' + nowTime() + ' · refreshes every 30s';
     if (!$('calcEntry').value) syncEntry();
   } catch (e) { setLive(false); }
@@ -497,10 +574,172 @@ $('sideShort').addEventListener('click', () => { calc.side = 'short'; $('sideSho
 $('calcLev').addEventListener('input', e => { calc.lev = parseInt(e.target.value, 10); $('levVal').textContent = calc.lev + 'x'; runCalc(); });
 $('calcEntry').addEventListener('input', runCalc);
 
+/* ---------- Paper trading ---------- */
+const PAPER_KEY = 'tengu-paper-v1';
+const PAPER_START = 1000;
+const paper = loadPaper();
+const paperForm = { coin: 'SOL', side: 'long', lev: 10 };
+function loadPaper() {
+  try {
+    const raw = localStorage.getItem(PAPER_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && typeof p.balance === 'number' && Array.isArray(p.positions) && Array.isArray(p.graveyard)) return p;
+    }
+  } catch (e) {}
+  return { balance: PAPER_START, positions: [], graveyard: [] };
+}
+function savePaper() { try { localStorage.setItem(PAPER_KEY, JSON.stringify(paper)); } catch (e) {} }
+const fmtMoney = v => (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtPnl = v => (v >= 0 ? '+' : '-') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function paperLiq(entry, side, lev) {
+  if (lev <= 1) return 0;
+  return side === 'long' ? entry * (1 - 1 / lev) : entry * (1 + 1 / lev);
+}
+function paperPnl(pos, price) {
+  const notional = pos.size * pos.lev;
+  const chg = pos.side === 'long' ? (price - pos.entry) / pos.entry : (pos.entry - price) / pos.entry;
+  return notional * chg;
+}
+function paperIsLiquidated(pos, price) {
+  if (pos.lev <= 1) return false;
+  return pos.side === 'long' ? price <= pos.liq : price >= pos.liq;
+}
+function paperMsg(text, isErr) {
+  const el = $('paperMsg');
+  el.textContent = text;
+  el.className = 'paper-msg' + (isErr ? ' err' : '');
+}
+function renderPaper() {
+  const locked = paper.positions.reduce((a, p) => a + p.size, 0);
+  $('paperBalance').textContent = fmtMoney(paper.balance);
+  $('paperLocked').textContent = fmtMoney(locked);
+  const box = $('paperPositions');
+  if (!paper.positions.length) {
+    box.innerHTML = '<div class="empty-note">No open positions. The tengu is waiting.</div>';
+  } else {
+    box.innerHTML = paper.positions.map(pos => {
+      const price = state.prices[pos.coin];
+      const pnl = price != null ? paperPnl(pos, price) : null;
+      const roe = pnl != null ? pnl / pos.size * 100 : null;
+      const dist = price != null && pos.lev > 1 ? Math.abs(price - pos.liq) / price * 100 : null;
+      const sideCls = pos.side === 'long' ? 'side-long' : 'side-short';
+      const pnlCls = pnl != null ? (pnl >= 0 ? 'up' : 'down') : '';
+      const pnlTxt = pnl != null ? fmtPnl(pnl) + ' (' + (roe >= 0 ? '+' : '') + roe.toFixed(1) + '%)' : '–';
+      return '<div class="pos" data-id="' + pos.id + '">'
+        + '<div class="head"><span class="title">' + pos.lev + 'x <span class="' + sideCls + '">' + pos.side.toUpperCase() + '</span> ' + pos.coin + '</span>'
+        + '<span class="pnl ' + pnlCls + '">' + pnlTxt + '</span></div>'
+        + '<div class="grid2">'
+        + '<div class="cell"><div class="k">Margin</div><div class="v">' + fmtMoney(pos.size) + '</div></div>'
+        + '<div class="cell"><div class="k">Entry</div><div class="v">' + fmtPx(pos.entry) + '</div></div>'
+        + '<div class="cell"><div class="k">Live price</div><div class="v">' + (price != null ? fmtPx(price) : '–') + '</div></div>'
+        + '<div class="cell"><div class="k">Liquidation</div><div class="v">' + (pos.lev > 1 ? fmtPx(pos.liq) : '$0.00') + '</div></div>'
+        + '</div>'
+        + '<div class="cell" style="margin-top:8px"><div class="k">Distance to ruin</div><div class="v">' + (dist != null ? dist.toFixed(1) + '%' : '–') + '</div></div>'
+        + '<button type="button" class="close-btn" data-close="' + pos.id + '">Close position</button>'
+        + '</div>';
+    }).join('');
+  }
+  const g = $('paperGraveyard');
+  if (!paper.graveyard.length) {
+    g.innerHTML = '';
+  } else {
+    const rows = paper.graveyard.slice(0, 10).map(r => {
+      const rekt = r.outcome === 'rekt';
+      const label = rekt ? 'REKT' : (r.pnl >= 0 ? 'SURVIVED' : 'CLOSED');
+      const labelCls = rekt ? 'rekt' : 'ok';
+      return '<div class="grave-row">'
+        + '<span class="what">' + r.lev + 'x ' + r.side.toUpperCase() + ' ' + r.coin + '<small>' + fmtPx(r.entry) + ' to ' + fmtPx(r.closePrice) + '</small></span>'
+        + '<span class="out"><div class="r ' + labelCls + '">' + label + '</div>'
+        + '<div class="p" style="color:' + (r.pnl >= 0 ? 'var(--up)' : 'var(--down)') + '">' + fmtPnl(r.pnl) + '</div></span>'
+        + '</div>';
+    }).join('');
+    g.innerHTML = '<h3>The graveyard</h3><div class="sub2">Positions the tengu has already judged. Newest first.</div>' + rows;
+  }
+  $('paperOpen').disabled = paper.balance < 10;
+}
+function updatePaper() {
+  let changed = false;
+  const remaining = [];
+  for (const pos of paper.positions) {
+    const price = state.prices[pos.coin];
+    if (price != null && paperIsLiquidated(pos, price)) {
+      paper.graveyard.unshift({ coin: pos.coin, side: pos.side, lev: pos.lev, entry: pos.entry, closePrice: price, pnl: -pos.size, outcome: 'rekt', closedAt: Date.now() });
+      changed = true;
+    } else {
+      remaining.push(pos);
+    }
+  }
+  if (changed) {
+    paper.positions = remaining;
+    savePaper();
+    paperMsg('The tengu closed a position. Liquidated. Check the graveyard.');
+  }
+  renderPaper();
+}
+function openPaperPosition() {
+  const price = state.prices[paperForm.coin];
+  if (price == null) { paperMsg('Prices have not loaded yet. Wait a moment.', true); return; }
+  const size = parseFloat($('paperSize').value);
+  if (!size || size < 10) { paperMsg('Size must be at least $10.', true); return; }
+  if (size > paper.balance) { paperMsg('Not enough paper balance. You have ' + fmtMoney(paper.balance) + '.', true); return; }
+  const entry = price;
+  const liq = paperLiq(entry, paperForm.side, paperForm.lev);
+  const pos = { id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), coin: paperForm.coin, side: paperForm.side, lev: paperForm.lev, size: size, entry: entry, liq: liq, openedAt: Date.now() };
+  paper.balance -= size;
+  paper.positions.push(pos);
+  savePaper();
+  renderPaper();
+  paperMsg('Opened ' + pos.lev + 'x ' + pos.side.toUpperCase() + ' ' + pos.coin + ' ' + fmtMoney(size) + ' at ' + fmtPx(entry) + '. Liquidation ' + fmtPx(liq) + '.');
+}
+function closePaperPosition(id) {
+  const idx = paper.positions.findIndex(p => p.id === id);
+  if (idx < 0) return;
+  const pos = paper.positions[idx];
+  const price = state.prices[pos.coin];
+  if (price == null) { paperMsg('Prices have not loaded yet. Wait a moment.', true); return; }
+  let pnl = paperPnl(pos, price);
+  let outcome = pnl >= 0 ? 'survived' : 'closed';
+  if (paperIsLiquidated(pos, price)) { pnl = -pos.size; outcome = 'rekt'; }
+  paper.balance += pos.size + pnl;
+  paper.graveyard.unshift({ coin: pos.coin, side: pos.side, lev: pos.lev, entry: pos.entry, closePrice: price, pnl: pnl, outcome: outcome, closedAt: Date.now() });
+  paper.positions.splice(idx, 1);
+  savePaper();
+  renderPaper();
+  paperMsg(outcome === 'rekt' ? 'Liquidated on the close. The tengu keeps your margin.' : (pnl >= 0 ? 'Closed for ' + fmtPnl(pnl) + '. The tengu nods.' : 'Closed for ' + fmtPnl(pnl) + '. You escaped, barely.'));
+}
+$('paperCoin').addEventListener('change', e => { paperForm.coin = e.target.value; });
+$('paperLong').addEventListener('click', () => { paperForm.side = 'long'; $('paperLong').className = 'on-long'; $('paperShort').className = ''; });
+$('paperShort').addEventListener('click', () => { paperForm.side = 'short'; $('paperShort').className = 'on-short'; $('paperLong').className = ''; });
+$('paperLev').addEventListener('input', e => { paperForm.lev = parseInt(e.target.value, 10); $('paperLevVal').textContent = paperForm.lev + 'x'; });
+$('paperOpen').addEventListener('click', openPaperPosition);
+$('paperPositions').addEventListener('click', e => {
+  const btn = e.target.closest('[data-close]');
+  if (btn) closePaperPosition(btn.getAttribute('data-close'));
+});
+let paperResetArmed = false;
+$('paperReset').addEventListener('click', () => {
+  if (!paperResetArmed) {
+    paperResetArmed = true;
+    $('paperReset').textContent = 'Tap again to confirm';
+    setTimeout(() => { paperResetArmed = false; $('paperReset').textContent = 'Start over'; }, 4000);
+    return;
+  }
+  paperResetArmed = false;
+  $('paperReset').textContent = 'Start over';
+  paper.balance = PAPER_START;
+  paper.positions = [];
+  paper.graveyard = [];
+  savePaper();
+  renderPaper();
+  paperMsg('Fresh $1,000. The tengu forgets everything.');
+});
+
 fetchPrices(); fetchRekt(); loadPerps();
 setInterval(() => { fetchPrices(); fetchRekt(); }, 30000);
 setInterval(loadPerps, 60000);
 runCalc();
+renderPaper();
 </script>
 </body>
 </html>
